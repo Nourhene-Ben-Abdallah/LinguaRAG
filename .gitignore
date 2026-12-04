@@ -1,9 +1,0 @@
-.env
-.venv/
-__pycache__/
-data/*
-!data/.gitkeep
-*/data_derived/
-*/models/
-*/vectordb/
-.ipynb_checkpoints/
