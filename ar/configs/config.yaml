@@ -1,8 +1,22 @@
-personne: "A_COMPLETER"
+personne: "Nourhene"
 langue_questions: ar
 collection: docs_ar
 variante: dense_multilingue
 finetune: embeddings_paires_question_passage
 taille_passage: 500
 chevauchement: 50
-hyperparametres: {}
+hyperparametres:
+  epochs: 2
+  batch_size: 8
+  lr: 0.00002
+  scale: 20.0
+  max_seq_length: 128
+  pause: 0.4
+  gradient_checkpointing: true
+qdrant_url: "http://localhost:6333"
+modele_base_provisoire: "intfloat/multilingual-e5-base"
+llm_model: "openai/gpt-oss-120b"
+
+serve_finetune:
+  collection: docs_ar_e5ft
+  modele_recherche: ar/models/e5_ft

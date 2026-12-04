@@ -1,0 +1,70 @@
+{
+  "personne": "Nourhene",
+  "langue_questions": "ar",
+  "modele_base": "intfloat/multilingual-e5-base",
+  "variante": "dense_multilingue",
+  "commit": "e638d68",
+  "date": "2026-11-13",
+  "graine": 42,
+  "n_questions": 20,
+  "base": {
+    "total": {
+      "recall@5": 0.75,
+      "recall@10": 0.8,
+      "mrr": 0.6433333333333333
+    },
+    "meme_langue": {
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "mrr": 0.9583333333333334
+    },
+    "translingue": {
+      "recall@5": 0.375,
+      "recall@10": 0.5,
+      "mrr": 0.17083333333333334
+    }
+  },
+  "finetune": {
+    "total": {
+      "recall@5": 0.8,
+      "recall@10": 0.95,
+      "mrr": 0.7525000000000001
+    },
+    "meme_langue": {
+      "recall@5": 0.8333333333333334,
+      "recall@10": 1.0,
+      "mrr": 0.7458333333333332
+    },
+    "translingue": {
+      "recall@5": 0.75,
+      "recall@10": 0.875,
+      "mrr": 0.7625
+    }
+  },
+  "echecs": [
+    "q15",
+    "q18",
+    "q19",
+    "q20"
+  ],
+  "echecs_finetune": [
+    "q15"
+  ],
+  "modele_finetune": {
+    "nom": "intfloat/multilingual-e5-base + fine-tuning (392 paires)",
+    "empreinte_sha256": "b9915033f023917600765ba1ad7e445dd1f7ed4ae584064a45070fdb0ebb0147"
+  },
+  "meme_langue_filtre": {
+    "langue_documents": "ar",
+    "base": {
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "mrr": 0.9583333333333334
+    },
+    "finetune": {
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "mrr": 0.9166666666666666
+    }
+  }
+}
