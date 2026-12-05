@@ -306,7 +306,7 @@ if st.session_state.get("question_preparee"):
 if question:
     rtl = mode == "ar" or bool(ARABE.search(question))
     if choix_langue == "Auto":
-        langue = None if mode == "ar" else langue_question(question)
+        langue = None  # Auto : pas de filtre, le reranker trie (y compris en translingue)
     else:
         langue = None if choix_langue == "Toutes" else choix_langue
     historique.append({"role": "user", "content": question, "rtl": rtl})

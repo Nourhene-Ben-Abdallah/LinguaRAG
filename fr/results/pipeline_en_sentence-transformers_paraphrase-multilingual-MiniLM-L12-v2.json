@@ -1,0 +1,168 @@
+{
+  "encodeur": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "collection": "docs_fr",
+  "resultats": {
+    "sans_filtre | hybride": {
+      "total": {
+        "n": 20,
+        "recall@5": 0.9,
+        "recall@10": 0.95,
+        "mrr": 0.678
+      },
+      "meme_langue": {
+        "n": 12,
+        "recall@5": 0.917,
+        "recall@10": 0.917,
+        "mrr": 0.833
+      },
+      "translingue": {
+        "n": 8,
+        "recall@5": 0.875,
+        "recall@10": 1.0,
+        "mrr": 0.446
+      }
+    },
+    "sans_filtre | hybride_reranker_base": {
+      "total": {
+        "n": 20,
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr": 0.887
+      },
+      "meme_langue": {
+        "n": 12,
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr": 0.854
+      },
+      "translingue": {
+        "n": 8,
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr": 0.938
+      }
+    },
+    "filtre_langue_question | hybride": {
+      "total": {
+        "n": 20,
+        "recall@5": 0.6,
+        "recall@10": 0.6,
+        "mrr": 0.525
+      },
+      "meme_langue": {
+        "n": 12,
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr": 0.875
+      },
+      "translingue": {
+        "n": 8,
+        "recall@5": 0.0,
+        "recall@10": 0.0,
+        "mrr": 0.0
+      }
+    },
+    "filtre_langue_question | hybride_reranker_base": {
+      "total": {
+        "n": 20,
+        "recall@5": 0.6,
+        "recall@10": 0.6,
+        "mrr": 0.575
+      },
+      "meme_langue": {
+        "n": 12,
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr": 0.958
+      },
+      "translingue": {
+        "n": 8,
+        "recall@5": 0.0,
+        "recall@10": 0.0,
+        "mrr": 0.0
+      }
+    }
+  },
+  "echecs_filtre_reranker": [
+    {
+      "question": "What is the MPOWER programme that WHO introduced in 2007?",
+      "attendu": [
+        [
+          "tobacco_fr",
+          "2"
+        ]
+      ],
+      "rang": null
+    },
+    {
+      "question": "What share of tobacco products consumed worldwide is estimated to be illicit?",
+      "attendu": [
+        [
+          "tobacco_fr",
+          "5"
+        ]
+      ],
+      "rang": null
+    },
+    {
+      "question": "How many deaths did noncommunicable diseases cause in 2021?",
+      "attendu": [
+        [
+          "noncommunicable-diseases_fr",
+          "1"
+        ]
+      ],
+      "rang": null
+    },
+    {
+      "question": "How many deaths per year does air pollution cause worldwide?",
+      "attendu": [
+        [
+          "noncommunicable-diseases_fr",
+          "3"
+        ]
+      ],
+      "rang": null
+    },
+    {
+      "question": "How many people worldwide live with alcohol dependence?",
+      "attendu": [
+        [
+          "alcohol_ar",
+          "1"
+        ]
+      ],
+      "rang": null
+    },
+    {
+      "question": "How many deaths were attributed to alcohol consumption in 2019?",
+      "attendu": [
+        [
+          "alcohol_ar",
+          "1"
+        ]
+      ],
+      "rang": null
+    },
+    {
+      "question": "How many deaths in 2023 were linked to excessive sodium intake?",
+      "attendu": [
+        [
+          "salt-reduction_ar",
+          "1"
+        ]
+      ],
+      "rang": null
+    },
+    {
+      "question": "What global target for salt intake did the World Health Assembly set in 2013?",
+      "attendu": [
+        [
+          "salt-reduction_ar",
+          "4"
+        ]
+      ],
+      "rang": null
+    }
+  ]
+}
