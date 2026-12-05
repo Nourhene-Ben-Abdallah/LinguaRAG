@@ -200,8 +200,7 @@ with st.sidebar:
     )
     choix_langue = st.selectbox(
         "Langue des documents", ["Auto", "Toutes", "fr", "en", "ar"],
-        help="Auto : documents dans la langue de la question (pipeline français) ; "
-             "tous les documents pour le pipeline arabe.",
+        help="Auto et Toutes : tous les documents (le reranker trie, même en translingue) ; fr, en, ar : limite la recherche à une langue.",
     )
     k = st.slider(
         "Nombre de passages utilisés (k)", 1, 10, 5,
