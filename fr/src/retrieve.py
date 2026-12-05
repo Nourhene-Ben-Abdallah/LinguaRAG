@@ -1,24 +1,31 @@
+"""Recherche hybride BM25 + dense (Qdrant) avec fusion RRF.
 
-from pathlib import Path
+Même interface que la version ChromaDB :
+search(query, k, langue) -> [{texte, score, doc_id, langue, page_ou_section, version}]
+"""
+
 import re
+from functools import lru_cache
 
-import chromadb
 from rank_bm25 import BM25Okapi
 from sentence_transformers import SentenceTransformer
 
+from qdrant_store import (
+    COLLECTION_NAME,
+    MODEL_NAME,
+    get_client,
+    langue_filter,
+)
 
-# Configuration des chemins et du modèle
-ROOT = Path(__file__).resolve().parents[2]
-DB_PATH = ROOT / "fr" / "data_derived" / "chroma_db"
-
-COLLECTION_NAME = "docs_fr"
-MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
-
-
-# Chargement de la collection et du modèle
+# Chargement du modèle et du client
 model = SentenceTransformer(MODEL_NAME)
-client = chromadb.PersistentClient(path=str(DB_PATH))
-collection = client.get_collection(name=COLLECTION_NAME)
+client = get_client()
+
+if not client.collection_exists(COLLECTION_NAME):
+    raise RuntimeError(
+        f"Collection Qdrant '{COLLECTION_NAME}' introuvable. "
+        "Construis l'index : python fr/src/ingest.py puis python fr/src/index.py"
+    )
 
 
 def tokenize(texte):
@@ -26,49 +33,65 @@ def tokenize(texte):
     return re.findall(r"\w+", texte.lower(), flags=re.UNICODE)
 
 
+@lru_cache(maxsize=4)
+def _corpus(langue):
+    """Charge une fois les passages (filtrés par langue) et le modèle BM25."""
+    filtre = langue_filter(langue)
+    points = []
+    offset = None
+
+    while True:
+        lot, offset = client.scroll(
+            COLLECTION_NAME,
+            scroll_filter=filtre,
+            limit=256,
+            offset=offset,
+            with_payload=True,
+            with_vectors=False,
+        )
+        points.extend(lot)
+        if offset is None:
+            break
+
+    if not points:
+        return [], [], None
+
+    ids = [str(p.id) for p in points]
+    payloads = [p.payload for p in points]
+    bm25 = BM25Okapi([tokenize(p["texte"]) for p in payloads])
+    return ids, payloads, bm25
+
+
 def search(query, k=10, langue=None):
     # Vérification des paramètres
     if k <= 0 or not query.strip():
         return []
 
-    filtre = {"langue": langue} if langue else None
-
-    # Récupération des passages pour BM25
-    donnees = collection.get(
-        where=filtre,
-        include=["documents", "metadatas"]
-    )
-
-    documents = donnees["documents"]
-    if not documents:
+    ids, payloads, bm25 = _corpus(langue)
+    if not ids:
         return []
 
-    ids = donnees["ids"]
-    metadatas = donnees["metadatas"]
-
-    # Construction du classement BM25
-    corpus_tokenise = [tokenize(texte) for texte in documents]
-    bm25 = BM25Okapi(corpus_tokenise)
+    # Classement BM25
     scores_bm25 = bm25.get_scores(tokenize(query))
-
     classement_bm25 = sorted(
-        range(len(documents)),
+        range(len(ids)),
         key=lambda i: scores_bm25[i],
-        reverse=True
+        reverse=True,
     )
 
-    # Recherche sémantique Dense dans ChromaDB
+    # Recherche sémantique dense dans Qdrant
     query_embedding = model.encode(
         query,
-        normalize_embeddings=True
+        normalize_embeddings=True,
     ).tolist()
 
-    resultats_dense = collection.query(
-        query_embeddings=[query_embedding],
-        n_results=min(len(documents), max(k * 3, 20)),
-        where=filtre,
-        include=["documents", "metadatas", "distances"]
-    )
+    resultats_dense = client.query_points(
+        COLLECTION_NAME,
+        query=query_embedding,
+        limit=min(len(ids), max(k * 3, 20)),
+        query_filter=langue_filter(langue),
+        with_payload=False,
+    ).points
 
     # Fusion des classements avec Reciprocal Rank Fusion
     scores_rrf = {}
@@ -77,45 +100,37 @@ def search(query, k=10, langue=None):
     for rang, indice in enumerate(classement_bm25, start=1):
         identifiant = ids[indice]
         scores_rrf[identifiant] = (
-            scores_rrf.get(identifiant, 0)
-            + 1 / (constante_rrf + rang)
+            scores_rrf.get(identifiant, 0) + 1 / (constante_rrf + rang)
         )
 
-    for rang, identifiant in enumerate(
-        resultats_dense["ids"][0], start=1
-    ):
+    for rang, point in enumerate(resultats_dense, start=1):
+        identifiant = str(point.id)
         scores_rrf[identifiant] = (
-            scores_rrf.get(identifiant, 0)
-            + 1 / (constante_rrf + rang)
+            scores_rrf.get(identifiant, 0) + 1 / (constante_rrf + rang)
         )
 
     # Sélection des meilleurs passages
     meilleurs_ids = sorted(
         scores_rrf,
         key=scores_rrf.get,
-        reverse=True
+        reverse=True,
     )[:k]
 
-    # Association des identifiants aux textes et métadonnées
-    index_par_id = {
-        identifiant: i
-        for i, identifiant in enumerate(ids)
-    }
+    index_par_id = {identifiant: i for i, identifiant in enumerate(ids)}
 
     passages = []
-
     for identifiant in meilleurs_ids:
-        i = index_par_id[identifiant]
-        metadata = metadatas[i]
-
-        passages.append({
-            "texte": documents[i],
-            "score": round(scores_rrf[identifiant], 6),
-            "doc_id": metadata["doc_id"],
-            "langue": metadata["langue"],
-            "page_ou_section": metadata["page_ou_section"],
-            "version": metadata["version"]
-        })
+        payload = payloads[index_par_id[identifiant]]
+        passages.append(
+            {
+                "texte": payload["texte"],
+                "score": round(scores_rrf[identifiant], 6),
+                "doc_id": payload["doc_id"],
+                "langue": payload["langue"],
+                "page_ou_section": payload["page_ou_section"],
+                "version": payload["version"],
+            }
+        )
 
     return passages
 

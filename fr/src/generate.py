@@ -6,7 +6,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 from groq import Groq
 
-from rerank import search_reranked
+from rerank import search_reranked, MODEL_FINETUNED_V2
+MODELE_RERANK = "v2" if Path(MODEL_FINETUNED_V2).exists() else "base"
 
 
 # Chargement des variables d'environnement
@@ -46,7 +47,7 @@ def answer(query, k=5, langue=None):
         k=k,
         candidats=30,
         langue=langue,
-        modele_type="v2"
+        modele_type=MODELE_RERANK
     )
 
     if not passages:

@@ -1,0 +1,46 @@
+{
+  "encodeur": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "collection": "docs_fr",
+  "methodes": {
+    "hybride": {
+      "total": {
+        "n": 20,
+        "recall@5": 0.55,
+        "recall@10": 0.9,
+        "mrr": 0.343
+      },
+      "meme_langue": {
+        "n": 12,
+        "recall@5": 0.75,
+        "recall@10": 1.0,
+        "mrr": 0.468
+      },
+      "translingue": {
+        "n": 8,
+        "recall@5": 0.25,
+        "recall@10": 0.75,
+        "mrr": 0.155
+      }
+    },
+    "hybride_reranker_base": {
+      "total": {
+        "n": 20,
+        "recall@5": 0.8,
+        "recall@10": 0.9,
+        "mrr": 0.686
+      },
+      "meme_langue": {
+        "n": 12,
+        "recall@5": 0.833,
+        "recall@10": 0.917,
+        "mrr": 0.686
+      },
+      "translingue": {
+        "n": 8,
+        "recall@5": 0.75,
+        "recall@10": 0.875,
+        "mrr": 0.688
+      }
+    }
+  }
+}
