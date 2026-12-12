@@ -1,4 +1,3 @@
-
 import json
 from pathlib import Path
 
@@ -19,16 +18,11 @@ def run_finetune(config=None):
 
     # Charger les données d'entraînement
     with TRAIN_PATH.open("r", encoding="utf-8") as fichier:
-        paires = [
-            json.loads(ligne)
-            for ligne in fichier
-            if ligne.strip()
-        ]
+        paires = [json.loads(ligne) for ligne in fichier if ligne.strip()]
 
     exemples = [
         InputExample(
-            texts=[paire["question"], paire["passage"]],
-            label=float(paire["label"])
+            texts=[paire["question"], paire["passage"]], label=float(paire["label"])
         )
         for paire in paires
     ]
@@ -36,17 +30,10 @@ def run_finetune(config=None):
     print("Nombre de paires :", len(exemples))
 
     # Charger le modèle pré-entraîné
-    modele = CrossEncoder(
-        MODEL_NAME,
-        num_labels=1
-    )
+    modele = CrossEncoder(MODEL_NAME, num_labels=1)
 
     # Préparer les lots d'entraînement
-    train_dataloader = DataLoader(
-        exemples,
-        shuffle=True,
-        batch_size=4
-    )
+    train_dataloader = DataLoader(exemples, shuffle=True, batch_size=4)
 
     # Fine-tuning expérimental
     modele.fit(
@@ -54,7 +41,7 @@ def run_finetune(config=None):
         epochs=1,
         warmup_steps=0,
         optimizer_params={"lr": 2e-5},
-        show_progress_bar=True
+        show_progress_bar=True,
     )
 
     # Enregistrer le modèle

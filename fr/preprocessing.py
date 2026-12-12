@@ -1,4 +1,3 @@
-
 # ============================================================
 # PROJET : Arabic-French-English Document Assistant
 # MODULE : Preprocessing et Chunking
@@ -47,6 +46,7 @@ CHUNK_OVERLAP = 150
 # 3. FONCTION DE NETTOYAGE DU TEXTE
 # ============================================================
 
+
 def clean_text(text):
     """
     Nettoie le texte extrait d'un PDF.
@@ -75,6 +75,7 @@ def clean_text(text):
 # 4. FONCTION DE DÉCOUPAGE EN CHUNKS
 # ============================================================
 
+
 def split_text(text, size=CHUNK_SIZE, overlap=CHUNK_OVERLAP):
     """
     Découpe un texte en morceaux de taille fixe.
@@ -95,7 +96,6 @@ def split_text(text, size=CHUNK_SIZE, overlap=CHUNK_OVERLAP):
 
     # Continuer jusqu'à la fin du texte
     while start < len(text):
-
         # Définir la fin du chunk sans dépasser le texte
         end = min(start + size, len(text))
 
@@ -128,15 +128,11 @@ json_files = sorted(INPUT_DIR.glob("*.json"))
 
 # Parcourir chaque document
 for json_file in json_files:
-
     # Lire le contenu du fichier JSON
-    pages = json.loads(
-        json_file.read_text(encoding="utf-8")
-    )
+    pages = json.loads(json_file.read_text(encoding="utf-8"))
 
     # Parcourir les pages du document
     for page in pages:
-
         # Nettoyer le texte de la page
         text = clean_text(page["texte"])
 
@@ -149,30 +145,21 @@ for json_file in json_files:
 
         # Parcourir les chunks de la page
         for i, chunk in enumerate(chunks):
-
             # Créer un objet contenant le texte
             # et ses métadonnées
             chunk_data = {
-
                 # Identifiant unique du chunk
-                "chunk_id": (
-                    f"{page['doc_id']}_p{page['page']}_c{i}"
-                ),
-
+                "chunk_id": (f"{page['doc_id']}_p{page['page']}_c{i}"),
                 # Identifiant du document source
                 "doc_id": page["doc_id"],
-
                 # Langue du document : ar, fr ou en
                 "langue": page["langue"],
-
                 # Numéro de page dans le PDF
                 "page": page["page"],
-
                 # Version du traitement
                 "version": "v1",
-
                 # Contenu textuel du chunk
-                "texte": chunk
+                "texte": chunk,
             }
 
             # Ajouter le chunk à la liste globale
@@ -191,9 +178,9 @@ output_file.write_text(
     json.dumps(
         all_chunks,
         ensure_ascii=False,  # Conserver les caractères arabes
-        indent=2             # Rendre le JSON lisible
+        indent=2,  # Rendre le JSON lisible
     ),
-    encoding="utf-8"
+    encoding="utf-8",
 )
 
 

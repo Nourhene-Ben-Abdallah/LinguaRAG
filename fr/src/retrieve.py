@@ -100,14 +100,14 @@ def search(query, k=10, langue=None):
 
     for rang, indice in enumerate(classement_bm25, start=1):
         identifiant = ids[indice]
-        scores_rrf[identifiant] = (
-            scores_rrf.get(identifiant, 0) + 1 / (constante_rrf + rang)
+        scores_rrf[identifiant] = scores_rrf.get(identifiant, 0) + 1 / (
+            constante_rrf + rang
         )
 
     for rang, point in enumerate(resultats_dense, start=1):
         identifiant = str(point.id)
-        scores_rrf[identifiant] = (
-            scores_rrf.get(identifiant, 0) + 1 / (constante_rrf + rang)
+        scores_rrf[identifiant] = scores_rrf.get(identifiant, 0) + 1 / (
+            constante_rrf + rang
         )
 
     # Sélection des meilleurs passages

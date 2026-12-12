@@ -52,9 +52,7 @@ def langue_filter(langue):
         return None
     return models.Filter(
         must=[
-            models.FieldCondition(
-                key="langue", match=models.MatchValue(value=langue)
-            )
+            models.FieldCondition(key="langue", match=models.MatchValue(value=langue))
         ]
     )
 

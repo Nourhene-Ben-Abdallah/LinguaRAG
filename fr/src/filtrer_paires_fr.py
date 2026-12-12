@@ -48,8 +48,10 @@ def main():
     dans_train = {(str(p["doc_id"]), str(p["page"])) for p in paires}
     interdites = set()
 
-    print(f"Paires d'entraînement : {len(paires)} passages, "
-          f"{sum(nb_questions(p) for p in paires)} questions\n")
+    print(
+        f"Paires d'entraînement : {len(paires)} passages, "
+        f"{sum(nb_questions(p) for p in paires)} questions\n"
+    )
 
     for nom, champ in EVALS.items():
         chemin = ROOT / nom
@@ -66,14 +68,15 @@ def main():
 
         questions = lire(chemin)
         fuites = sum(1 for q in questions if cibles(q) & dans_train)
-        print(f"{nom} : {fuites} questions sur {len(questions)} visent une page "
-              f"présente dans l'entraînement")
+        print(
+            f"{nom} : {fuites} questions sur {len(questions)} visent une page "
+            f"présente dans l'entraînement"
+        )
         for q in questions:
             interdites |= cibles(q)
 
     propres = [
-        p for p in paires
-        if (str(p["doc_id"]), str(p["page"])) not in interdites
+        p for p in paires if (str(p["doc_id"]), str(p["page"])) not in interdites
     ]
     total_q = sum(nb_questions(p) for p in propres)
 
@@ -86,7 +89,9 @@ def main():
     print(f"Après nettoyage : {len(propres)} passages, {total_q} questions")
     print(f"Fichier écrit : {SORTIE}")
     if total_q < 100:
-        print("ATTENTION : moins de 100 questions, l'entraînement refusera de démarrer.")
+        print(
+            "ATTENTION : moins de 100 questions, l'entraînement refusera de démarrer."
+        )
 
 
 if __name__ == "__main__":

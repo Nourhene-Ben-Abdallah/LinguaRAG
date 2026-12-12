@@ -89,7 +89,11 @@ def main():
                     and (r is None or r > 5)
                 ):
                     echecs.append(
-                        {"question": q["question"], "attendu": sorted(attendus), "rang": r}
+                        {
+                            "question": q["question"],
+                            "attendu": sorted(attendus),
+                            "rang": r,
+                        }
                     )
             rapport["resultats"][f"{reglage} | {nom}"] = {
                 g: metriques(v) for g, v in groupes.items()
@@ -109,13 +113,17 @@ def main():
     if echecs:
         print("\nQuestions hors du top 5 (sans filtre + reranker) :")
         for e in echecs:
-            print(f"  rang={e['rang']}  {e['question'][:80]}  -> attendu {e['attendu']}")
+            print(
+                f"  rang={e['rang']}  {e['question'][:80]}  -> attendu {e['attendu']}"
+            )
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     # nom court du modèle : un chemin Windows contient ':' (interdit dans un nom de fichier)
     slug = Path(MODEL_NAME.replace("\\", "/")).name
     sortie = RESULTS_DIR / f"pipeline_en_{QUESTIONS.stem}_{slug}.json"
-    sortie.write_text(json.dumps(rapport, ensure_ascii=False, indent=2), encoding="utf-8")
+    sortie.write_text(
+        json.dumps(rapport, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     print(f"\nrésultats enregistrés : {sortie}")
 
 

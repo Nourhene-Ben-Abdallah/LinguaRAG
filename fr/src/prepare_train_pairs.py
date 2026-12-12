@@ -1,4 +1,3 @@
-
 import json
 from pathlib import Path
 
@@ -16,11 +15,7 @@ FAUX_NEGATIFS = {
 
 def lire_jsonl(chemin):
     with chemin.open("r", encoding="utf-8") as fichier:
-        return [
-            json.loads(ligne)
-            for ligne in fichier
-            if ligne.strip()
-        ]
+        return [json.loads(ligne) for ligne in fichier if ligne.strip()]
 
 
 def main():
@@ -28,10 +23,7 @@ def main():
     groupes = lire_jsonl(NEGATIVES_PATH)
 
     # Associer les groupes par identifiant positif
-    groupes_par_id = {
-        groupe["positive_chunk_id"]: groupe
-        for groupe in groupes
-    }
+    groupes_par_id = {groupe["positive_chunk_id"]: groupe for groupe in groupes}
 
     paires = []
 
@@ -41,30 +33,32 @@ def main():
         groupe = groupes_par_id[positif_id]
 
         # Ajouter le passage positif
-        paires.append({
-            "question": texte_question,
-            "passage": groupe["positive"],
-            "chunk_id": positif_id,
-            "label": 1
-        })
+        paires.append(
+            {
+                "question": texte_question,
+                "passage": groupe["positive"],
+                "chunk_id": positif_id,
+                "label": 1,
+            }
+        )
 
         # Ajouter uniquement les négatifs validés
         for negatif in groupe["hard_negatives"]:
             if negatif["chunk_id"] in FAUX_NEGATIFS:
                 continue
 
-            paires.append({
-                "question": texte_question,
-                "passage": negatif["texte"],
-                "chunk_id": negatif["chunk_id"],
-                "label": 0
-            })
+            paires.append(
+                {
+                    "question": texte_question,
+                    "passage": negatif["texte"],
+                    "chunk_id": negatif["chunk_id"],
+                    "label": 0,
+                }
+            )
 
     with OUTPUT_PATH.open("w", encoding="utf-8") as fichier:
         for paire in paires:
-            fichier.write(
-                json.dumps(paire, ensure_ascii=False) + "\n"
-            )
+            fichier.write(json.dumps(paire, ensure_ascii=False) + "\n")
 
     print("Fichier créé :", OUTPUT_PATH)
     print("Nombre de paires :", len(paires))

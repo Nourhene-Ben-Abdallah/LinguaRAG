@@ -1,4 +1,3 @@
-
 import asyncio
 import json
 import sys
@@ -30,46 +29,29 @@ def afficher_resultat(resultat):
             try:
                 donnees = json.loads(contenu.text)
 
-                print(
-                    json.dumps(
-                        donnees,
-                        ensure_ascii=False,
-                        indent=2
-                    )
-                )
+                print(json.dumps(donnees, ensure_ascii=False, indent=2))
 
             except json.JSONDecodeError:
                 print(contenu.text)
 
     if resultat.isError:
-        raise RuntimeError(
-            "L'appel de l'outil MCP a échoué."
-        )
+        raise RuntimeError("L'appel de l'outil MCP a échoué.")
 
 
 async def main():
 
     # Vérification de l'existence du serveur
     if not SERVEUR.exists():
-        raise FileNotFoundError(
-            f"Serveur MCP introuvable : {SERVEUR}"
-        )
+        raise FileNotFoundError(f"Serveur MCP introuvable : {SERVEUR}")
 
     # Configuration du lancement du serveur MCP
-    parametres = StdioServerParameters(
-        command=sys.executable,
-        args=[str(SERVEUR)]
-    )
+    parametres = StdioServerParameters(command=sys.executable, args=[str(SERVEUR)])
 
     # Connexion au serveur via le protocole MCP
     async with stdio_client(parametres) as (lecture, ecriture):
-
         async with ClientSession(
-            lecture,
-            ecriture,
-            read_timeout_seconds=TIMEOUT
+            lecture, ecriture, read_timeout_seconds=TIMEOUT
         ) as session:
-
             # Initialisation de la connexion MCP
             await session.initialize()
 
@@ -78,10 +60,7 @@ async def main():
             # Vérification des outils disponibles
             resultat = await session.list_tools()
 
-            noms_outils = [
-                outil.name
-                for outil in resultat.tools
-            ]
+            noms_outils = [outil.name for outil in resultat.tools]
 
             print("\n===== OUTILS MCP DISPONIBLES =====")
 
@@ -91,14 +70,12 @@ async def main():
             outils_attendus = [
                 "search_documents",
                 "rerank_documents",
-                "answer_question"
+                "answer_question",
             ]
 
             for nom in outils_attendus:
                 if nom not in noms_outils:
-                    raise RuntimeError(
-                        f"Outil MCP manquant : {nom}"
-                    )
+                    raise RuntimeError(f"Outil MCP manquant : {nom}")
 
             # -------------------------------------------------
             # TEST 1 : RECHERCHE HYBRIDE BM25 + DENSE
@@ -108,11 +85,7 @@ async def main():
 
             resultat_search = await session.call_tool(
                 "search_documents",
-                arguments={
-                    "query": QUESTION,
-                    "langue": "fr",
-                    "k": 3
-                }
+                arguments={"query": QUESTION, "langue": "fr", "k": 3},
             )
 
             afficher_resultat(resultat_search)
@@ -125,11 +98,7 @@ async def main():
 
             resultat_rerank = await session.call_tool(
                 "rerank_documents",
-                arguments={
-                    "query": QUESTION,
-                    "langue": "fr",
-                    "k": 3
-                }
+                arguments={"query": QUESTION, "langue": "fr", "k": 3},
             )
 
             afficher_resultat(resultat_rerank)
@@ -141,11 +110,7 @@ async def main():
             print("\n===== TEST 3 : ANSWER QUESTION =====")
 
             resultat_answer = await session.call_tool(
-                "answer_question",
-                arguments={
-                    "question": QUESTION,
-                    "langue": "fr"
-                }
+                "answer_question", arguments={"question": QUESTION, "langue": "fr"}
             )
 
             afficher_resultat(resultat_answer)

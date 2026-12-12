@@ -95,7 +95,9 @@ def main():
     # nom court du modèle : un chemin Windows contient ':' (interdit dans un nom de fichier)
     slug = Path(MODEL_NAME.replace("\\", "/")).name
     sortie = RESULTS_DIR / f"pipeline_{slug}.json"
-    sortie.write_text(json.dumps(rapport, ensure_ascii=False, indent=2), encoding="utf-8")
+    sortie.write_text(
+        json.dumps(rapport, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     print(f"\nrésultats enregistrés : {sortie}")
 
 

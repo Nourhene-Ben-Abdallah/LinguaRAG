@@ -69,10 +69,16 @@ def lire_questions() -> list[dict]:
         try:
             doc = q.get("doc_id_attendu") or q["doc_id"]
             page = q.get(
-                "page_attendue", q.get("page_ou_section_attendue", q.get("page_ou_section"))
+                "page_attendue",
+                q.get("page_ou_section_attendue", q.get("page_ou_section")),
             )
             out.append(
-                {"question": q["question"], "type": q["type"], "doc": doc, "page": str(page)}
+                {
+                    "question": q["question"],
+                    "type": q["type"],
+                    "doc": doc,
+                    "page": str(page),
+                }
             )
         except KeyError:
             raise SystemExit(f"Clés inattendues dans {QUESTIONS.name} : {sorted(q)}")
@@ -112,7 +118,9 @@ def generer_paires() -> None:
 
     load_dotenv(ROOT / "fr" / ".env")
     load_dotenv(ROOT / "ar" / ".env")
-    cle_api = (os.environ.get("GROQ_API_KEY") or os.environ.get("LLM_API_KEY") or "").strip()
+    cle_api = (
+        os.environ.get("GROQ_API_KEY") or os.environ.get("LLM_API_KEY") or ""
+    ).strip()
     if not cle_api:
         raise SystemExit("GROQ_API_KEY manquante dans fr/.env")
     from groq import Groq
@@ -153,7 +161,9 @@ def generer_paires() -> None:
                             }
                         ],
                     )
-                    questions = _parser_questions(rep.choices[0].message.content or "", n)
+                    questions = _parser_questions(
+                        rep.choices[0].message.content or "", n
+                    )
                     break
                 except Exception as e:  # noqa: BLE001 (limite de débit, réseau...)
                     print("  retry :", type(e).__name__)
@@ -176,7 +186,9 @@ def generer_paires() -> None:
                 print(f"  {nouveaux} passages traités ({len(deja)} au total)")
             time.sleep(HP["pause"])
     nb_q = sum(len(p["questions"]) for p in deja.values())
-    print(f"paires : {len(deja)} passages, {nb_q} questions ({nouveaux} nouveaux passages)")
+    print(
+        f"paires : {len(deja)} passages, {nb_q} questions ({nouveaux} nouveaux passages)"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -184,7 +196,9 @@ def generer_paires() -> None:
 # ---------------------------------------------------------------------------
 
 
-def faire_lots(exemples: list[dict], taille: int, rng: random.Random) -> list[list[dict]]:
+def faire_lots(
+    exemples: list[dict], taille: int, rng: random.Random
+) -> list[list[dict]]:
     """Lots mélangés, sans deux exemples de la même page (ce seraient de faux négatifs)."""
     exemples = exemples[:]
     rng.shuffle(exemples)
@@ -192,7 +206,9 @@ def faire_lots(exemples: list[dict], taille: int, rng: random.Random) -> list[li
     for ex in exemples:
         cle_page = (ex["doc_id"], ex["page"])
         for lot in lots:
-            if len(lot) < taille and all((e["doc_id"], e["page"]) != cle_page for e in lot):
+            if len(lot) < taille and all(
+                (e["doc_id"], e["page"]) != cle_page for e in lot
+            ):
                 lot.append(ex)
                 break
         else:
@@ -218,7 +234,9 @@ def entrainer() -> None:
         for q in p["questions"]
     ]
     if len(exemples) < 100:
-        raise SystemExit(f"Trop peu de questions ({len(exemples)}) : lance d'abord « pairs ».")
+        raise SystemExit(
+            f"Trop peu de questions ({len(exemples)}) : lance d'abord « pairs »."
+        )
     print(f"{len(exemples)} exemples d'entraînement")
 
     if MARQUEUR.exists():
@@ -226,7 +244,9 @@ def entrainer() -> None:
         return
     libre = shutil.disk_usage(ROOT).free / 1e9
     if libre < 2.5:
-        raise SystemExit(f"Espace disque insuffisant : {libre:.1f} Go libres, 2,5 Go requis")
+        raise SystemExit(
+            f"Espace disque insuffisant : {libre:.1f} Go libres, 2,5 Go requis"
+        )
 
     rng = random.Random(HP["graine"])
     torch.manual_seed(HP["graine"])
@@ -250,8 +270,12 @@ def entrainer() -> None:
     for ep in range(HP["epochs"]):
         pertes = []
         for lot in faire_lots(exemples, HP["batch_size"], rng):
-            q = _vers_device(model.tokenize(["query: " + e["question"] for e in lot]), device)
-            d = _vers_device(model.tokenize(["passage: " + e["texte"] for e in lot]), device)
+            q = _vers_device(
+                model.tokenize(["query: " + e["question"] for e in lot]), device
+            )
+            d = _vers_device(
+                model.tokenize(["passage: " + e["texte"] for e in lot]), device
+            )
             qe = F.normalize(model(q)["sentence_embedding"], dim=-1)
             de = F.normalize(model(d)["sentence_embedding"], dim=-1)
             scores = qe @ de.T * HP["scale"]
@@ -266,7 +290,9 @@ def entrainer() -> None:
     shutil.rmtree(MODEL_DIR, ignore_errors=True)
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     model.save(str(MODEL_DIR))
-    MARQUEUR.write_text("ok", encoding="utf-8")  # écrit seulement si la sauvegarde a réussi
+    MARQUEUR.write_text(
+        "ok", encoding="utf-8"
+    )  # écrit seulement si la sauvegarde a réussi
     del model, opt
     gc.collect()
     print("modèle enregistré :", MODEL_DIR)
@@ -307,7 +333,10 @@ def evaluer_modele(nom_modele: str, prefixes: bool, chunks, questions) -> dict:
         ordre = scores[i].argsort()[::-1][:10]
         rang = None
         for pos, j in enumerate(ordre, start=1):
-            if chunks[j]["doc_id"] == q["doc"] and str(chunks[j]["page_ou_section"]) == q["page"]:
+            if (
+                chunks[j]["doc_id"] == q["doc"]
+                and str(chunks[j]["page_ou_section"]) == q["page"]
+            ):
                 rang = pos
                 break
         rangs["total"].append(rang)
@@ -347,7 +376,11 @@ def evaluer() -> None:
     RESULTATS.parent.mkdir(parents=True, exist_ok=True)
     RESULTATS.write_text(
         json.dumps(
-            {"phase": "embeddings_dense_seule", "n_questions": len(questions), "modeles": resultats},
+            {
+                "phase": "embeddings_dense_seule",
+                "n_questions": len(questions),
+                "modeles": resultats,
+            },
             ensure_ascii=False,
             indent=2,
         ),

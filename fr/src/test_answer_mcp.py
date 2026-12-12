@@ -1,4 +1,3 @@
-
 import asyncio
 import json
 import sys
@@ -13,18 +12,12 @@ SERVEUR = Path(__file__).resolve().parent / "mcp_server.py"
 
 
 async def main():
-    parametres = StdioServerParameters(
-        command=sys.executable,
-        args=[str(SERVEUR)]
-    )
+    parametres = StdioServerParameters(command=sys.executable, args=[str(SERVEUR)])
 
     async with stdio_client(parametres) as (lecture, ecriture):
         async with ClientSession(
-            lecture,
-            ecriture,
-            read_timeout_seconds=timedelta(seconds=180)
+            lecture, ecriture, read_timeout_seconds=timedelta(seconds=180)
         ) as session:
-
             await session.initialize()
             print("Connexion MCP réussie !")
 
@@ -34,9 +27,9 @@ async def main():
                 "answer_question",
                 arguments={
                     "question": "Quels sont les symptômes du diabète ?",
-                    "langue": "fr"
+                    "langue": "fr",
                 },
-                read_timeout_seconds=timedelta(seconds=180)
+                read_timeout_seconds=timedelta(seconds=180),
             )
 
             print("Erreur MCP :", resultat.isError)
@@ -45,13 +38,7 @@ async def main():
                 if contenu.type == "text":
                     try:
                         donnees = json.loads(contenu.text)
-                        print(
-                            json.dumps(
-                                donnees,
-                                ensure_ascii=False,
-                                indent=2
-                            )
-                        )
+                        print(json.dumps(donnees, ensure_ascii=False, indent=2))
                     except json.JSONDecodeError:
                         print(contenu.text)
 
