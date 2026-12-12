@@ -278,6 +278,6 @@ Projet réalisé dans le cadre d'un travail de groupe à trois (une tranche par 
 
 ## Licence et sources
 
-*À compléter.* Les documents du corpus sont des publications de l'Organisation mondiale de
+ Les documents du corpus sont des publications de l'Organisation mondiale de
 la santé : respecter leurs conditions de réutilisation avant toute diffusion publique des
 données ou des modèles.
