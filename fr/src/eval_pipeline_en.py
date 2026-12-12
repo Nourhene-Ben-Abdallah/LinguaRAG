@@ -1,14 +1,15 @@
-"""Évalue le pipeline fr (BM25 + encodeur courant + reranker de base) sur les
-20 questions anglaises (en/eval/questions.jsonl).
+"""Évalue le pipeline fr (BM25 + encodeur courant + reranker de base) sur un jeu de
+questions anglaises du dossier en/eval/.
 
 Critère : la bonne page (champ page_attendue), pas la section.
 Deux réglages du filtre de langue :
   - sans_filtre : cherche dans les 17 documents ;
-  - filtre_langue_question : cherche seulement dans la langue de la question
-    (c'est ce que fait le mode « Auto » de l'app).
+  - filtre_langue_question : cherche seulement dans la langue de la question.
 
-Lancement : python fr/src/eval_pipeline_en.py
-Écrit fr/results/pipeline_en_<encodeur>.json (n'écrase rien d'existant).
+Lancement :
+    python fr/src/eval_pipeline_en.py                      (questions.jsonl)
+    python fr/src/eval_pipeline_en.py questions_hard.jsonl (jeu difficile)
+Écrit fr/results/pipeline_en_<jeu>_<encodeur>.json (n'écrase pas les autres jeux).
 """
 
 import json
@@ -22,7 +23,8 @@ from qdrant_store import COLLECTION_NAME, FR_DIR, MODEL_NAME, ROOT  # noqa: E402
 from rerank import search_reranked  # noqa: E402
 from retrieve import search  # noqa: E402
 
-QUESTIONS = ROOT / "en" / "eval" / "questions.jsonl"
+NOM_JEU = sys.argv[1] if len(sys.argv) > 1 else "questions.jsonl"
+QUESTIONS = ROOT / "en" / "eval" / NOM_JEU
 RESULTS_DIR = FR_DIR / "results"
 
 METHODES = {
@@ -39,16 +41,29 @@ REGLAGES = {
 
 
 def main():
+    if not QUESTIONS.exists():
+        raise SystemExit(f"Fichier introuvable : {QUESTIONS}")
+
     questions = [
         json.loads(ligne)
         for ligne in QUESTIONS.read_text(encoding="utf-8").splitlines()
         if ligne.strip()
     ]
+    print(f"Jeu de questions : {QUESTIONS.name} ({len(questions)} questions)")
+
     manquantes = [q["question"] for q in questions if q.get("page_attendue") is None]
     if manquantes:
-        raise SystemExit(f"{len(manquantes)} questions sans page_attendue : {manquantes[:2]}")
+        raise SystemExit(
+            f"{len(manquantes)} questions sans page_attendue. "
+            f"Clés de la première question : {list(questions[0].keys())}"
+        )
 
-    rapport = {"encodeur": MODEL_NAME, "collection": COLLECTION_NAME, "resultats": {}}
+    rapport = {
+        "jeu": QUESTIONS.name,
+        "encodeur": MODEL_NAME,
+        "collection": COLLECTION_NAME,
+        "resultats": {},
+    }
     echecs = []
 
     for reglage, choix_langue in REGLAGES.items():
@@ -69,7 +84,7 @@ def main():
                 groupes["total"].append(r)
                 groupes[groupe].append(r)
                 if (
-                    reglage == "filtre_langue_question"
+                    reglage == "sans_filtre"
                     and nom == "hybride_reranker_base"
                     and (r is None or r > 5)
                 ):
@@ -80,7 +95,7 @@ def main():
                 g: metriques(v) for g, v in groupes.items()
             }
 
-    rapport["echecs_filtre_reranker"] = echecs
+    rapport["echecs_sans_filtre_reranker"] = echecs
 
     print(f"\nEncodeur : {MODEL_NAME}  |  collection : {COLLECTION_NAME}")
     for cle, groupes in rapport["resultats"].items():
@@ -92,13 +107,14 @@ def main():
             )
 
     if echecs:
-        print("\nQuestions hors du top 5 (filtre langue + reranker) :")
+        print("\nQuestions hors du top 5 (sans filtre + reranker) :")
         for e in echecs:
             print(f"  rang={e['rang']}  {e['question'][:80]}  -> attendu {e['attendu']}")
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    slug = MODEL_NAME.replace("/", "_").replace("\\", "_")[-100:]
-    sortie = RESULTS_DIR / f"pipeline_en_{slug}.json"
+    # nom court du modèle : un chemin Windows contient ':' (interdit dans un nom de fichier)
+    slug = Path(MODEL_NAME.replace("\\", "/")).name
+    sortie = RESULTS_DIR / f"pipeline_en_{QUESTIONS.stem}_{slug}.json"
     sortie.write_text(json.dumps(rapport, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\nrésultats enregistrés : {sortie}")
 

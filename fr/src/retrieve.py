@@ -2,6 +2,8 @@
 
 Même interface que la version ChromaDB :
 search(query, k, langue) -> [{texte, score, doc_id, langue, page_ou_section, version}]
+
+L'encodeur dense et la collection dépendent de FR_EMBED_MODEL (voir qdrant_store.py).
 """
 
 import re
@@ -13,6 +15,7 @@ from sentence_transformers import SentenceTransformer
 from qdrant_store import (
     COLLECTION_NAME,
     MODEL_NAME,
+    embed_query,
     get_client,
     langue_filter,
 )
@@ -23,8 +26,9 @@ client = get_client()
 
 if not client.collection_exists(COLLECTION_NAME):
     raise RuntimeError(
-        f"Collection Qdrant '{COLLECTION_NAME}' introuvable. "
-        "Construis l'index : python fr/src/ingest.py puis python fr/src/index.py"
+        f"Collection Qdrant '{COLLECTION_NAME}' introuvable "
+        f"(encodeur : {MODEL_NAME}). "
+        "Construis l'index avec la même configuration : python fr/src/index.py"
     )
 
 
@@ -80,10 +84,7 @@ def search(query, k=10, langue=None):
     )
 
     # Recherche sémantique dense dans Qdrant
-    query_embedding = model.encode(
-        query,
-        normalize_embeddings=True,
-    ).tolist()
+    query_embedding = embed_query(model, query).tolist()
 
     resultats_dense = client.query_points(
         COLLECTION_NAME,

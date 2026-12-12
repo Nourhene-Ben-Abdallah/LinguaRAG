@@ -1,7 +1,12 @@
-"""Construction de l'index vectoriel Qdrant (collection docs_fr).
+"""Construction de l'index vectoriel Qdrant du pipeline français.
 
 Entrée : fr/data_derived/chunks.json (produit par ingest.py).
-Lancement : python fr/src/index.py
+Encodeur et collection : voir qdrant_store.py (variable FR_EMBED_MODEL).
+
+Lancement :
+    python fr/src/index.py                       -> MiniLM, collection docs_fr
+    set FR_EMBED_MODEL=TON_COMPTE/linguarag-e5-fr-ft
+    python fr/src/index.py                       -> e5 fine-tuné, collection docs_fr_ft
 """
 
 import json
@@ -14,6 +19,7 @@ from qdrant_store import (
     COLLECTION_NAME,
     FR_DIR,
     MODEL_NAME,
+    embed_passages,
     get_client,
 )
 
@@ -31,21 +37,21 @@ def build_index(chunks, config=None):
     model_name = config.get("model_name", MODEL_NAME)
     collection_name = config.get("collection_name", COLLECTION_NAME)
 
-    # Chargement du modèle multilingue
-    print("Chargement du modèle d'embeddings...")
+    # Chargement du modèle d'embeddings
+    print(f"Chargement du modèle d'embeddings : {model_name}")
     model = SentenceTransformer(model_name)
 
     # Transformation des textes en vecteurs
     print("Génération des embeddings...")
     texts = [chunk["texte"] for chunk in chunks]
-    embeddings = model.encode(
+    embeddings = embed_passages(
+        model,
         texts,
         batch_size=16,
-        normalize_embeddings=True,
         show_progress_bar=True,
     )
 
-    # Création de la collection si besoin (distance cosinus, comme avant)
+    # Création de la collection si besoin (distance cosinus)
     client = get_client()
     if not client.collection_exists(collection_name):
         client.create_collection(
@@ -77,7 +83,7 @@ def build_index(chunks, config=None):
         for chunk, vecteur in zip(chunks, embeddings)
     ]
 
-    print("Enregistrement dans Qdrant...")
+    print(f"Enregistrement dans Qdrant (collection {collection_name})...")
     for debut in range(0, len(points), 128):
         client.upsert(collection_name, points=points[debut : debut + 128])
 
@@ -98,6 +104,7 @@ def main():
 
     total = client.count(COLLECTION_NAME, exact=True).count
     print("INDEXATION TERMINÉE")
+    print(f"Encodeur : {MODEL_NAME}")
     print(f"Collection : {COLLECTION_NAME}")
     print(f"Chunks indexés : {total}")
 
