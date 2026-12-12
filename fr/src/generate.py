@@ -1,12 +1,12 @@
-
 import os
 import re
 from pathlib import Path
 
 from dotenv import load_dotenv
 from groq import Groq
+from rerank import MODEL_FINETUNED_V2, search_reranked
 
-from rerank import search_reranked
+MODELE_RERANK = "v2" if Path(MODEL_FINETUNED_V2).exists() else "base"
 
 
 # Chargement des variables d'environnement
@@ -36,24 +36,15 @@ def answer(query, k=5, langue=None):
         raise ValueError("k doit être compris entre 1 et 30.")
 
     if langue is not None and langue not in ("fr", "en", "ar"):
-        raise ValueError(
-            "La langue doit être 'fr', 'en', 'ar' ou None."
-        )
+        raise ValueError("La langue doit être 'fr', 'en', 'ar' ou None.")
 
     # 2. Recherche hybride suivie du reranking V2
     passages = search_reranked(
-        query=query,
-        k=k,
-        candidats=30,
-        langue=langue,
-        modele_type="v2"
+        query=query, k=k, candidats=30, langue=langue, modele_type=MODELE_RERANK
     )
 
     if not passages:
-        return {
-            "reponse": "Aucune information pertinente trouvée.",
-            "citations": []
-        }
+        return {"reponse": "Aucune information pertinente trouvée.", "citations": []}
 
     # 3. Construction du contexte avec les références
     contexte = "\n\n".join(
@@ -68,9 +59,7 @@ def answer(query, k=5, langue=None):
     api_key = os.getenv("GROQ_API_KEY")
 
     if not api_key:
-        raise ValueError(
-            "Clé GROQ_API_KEY introuvable dans fr/.env"
-        )
+        raise ValueError("Clé GROQ_API_KEY introuvable dans fr/.env")
 
     # 5. Initialisation du client Groq
     client = Groq(api_key=api_key)
@@ -91,38 +80,28 @@ def answer(query, k=5, langue=None):
     completion = client.chat.completions.create(
         model="openai/gpt-oss-20b",
         messages=[
-            {
-                "role": "system",
-                "content": instructions
-            },
+            {"role": "system", "content": instructions},
             {
                 "role": "user",
                 "content": (
-                    f"Question : {query}\n\n"
-                    f"Passages documentaires :\n{contexte}"
-                )
-            }
+                    f"Question : {query}\n\nPassages documentaires :\n{contexte}"
+                ),
+            },
         ],
-        temperature=0
+        temperature=0,
     )
 
     # 8. Récupération de la réponse générée
     reponse = completion.choices[0].message.content or ""
 
     # 9. Normalisation des espaces insécables
-    reponse_normalisee = (
-        reponse
-        .replace("\u202f", " ")
-        .replace("\xa0", " ")
-    )
+    reponse_normalisee = reponse.replace("\u202f", " ").replace("\xa0", " ")
 
     # 10. Extraction des numéros des sources citées
     numeros_cites = {
         int(numero)
         for numero in re.findall(
-            r"\[Source\s*(\d+)\]",
-            reponse_normalisee,
-            flags=re.IGNORECASE
+            r"\[Source\s*(\d+)\]", reponse_normalisee, flags=re.IGNORECASE
         )
     }
 
@@ -131,29 +110,21 @@ def answer(query, k=5, langue=None):
         {
             "source": i,
             "doc_id": passage["doc_id"],
-            "page_ou_section": passage["page_ou_section"]
+            "page_ou_section": passage["page_ou_section"],
         }
         for i, passage in enumerate(passages, start=1)
         if i in numeros_cites
     ]
 
     # 12. Retour du résultat
-    return {
-        "reponse": reponse,
-        "citations": citations
-    }
+    return {"reponse": reponse, "citations": citations}
 
 
 if __name__ == "__main__":
-
     # Test de génération avec filtre français
     question = "Quels sont les symptômes du diabète ?"
 
-    resultat = answer(
-        query=question,
-        k=5,
-        langue="fr"
-    )
+    resultat = answer(query=question, k=5, langue="fr")
 
     print("\nQuestion :", question)
     print("\nRéponse :", resultat["reponse"])

@@ -1,4 +1,3 @@
-
 import json
 import unicodedata
 from pathlib import Path
@@ -11,11 +10,7 @@ EVAL_PATH = FR_DIR / "eval" / "questions.jsonl"
 
 def lire_questions(chemin):
     with chemin.open("r", encoding="utf-8") as fichier:
-        return [
-            json.loads(ligne)
-            for ligne in fichier
-            if ligne.strip()
-        ]
+        return [json.loads(ligne) for ligne in fichier if ligne.strip()]
 
 
 def normaliser(texte):
@@ -28,10 +23,7 @@ def main():
     train = lire_questions(TRAIN_PATH)
     evaluation = lire_questions(EVAL_PATH)
 
-    questions_train = {
-        normaliser(q["question"])
-        for q in train
-    }
+    questions_train = {normaliser(q["question"]) for q in train}
 
     doublons = []
 
@@ -52,8 +44,7 @@ def main():
         print("\nOK : aucune question identique détectée.")
 
     print(
-        "\nNote : ce contrôle ne détecte pas "
-        "les questions reformulées ou équivalentes."
+        "\nNote : ce contrôle ne détecte pas les questions reformulées ou équivalentes."
     )
 
 

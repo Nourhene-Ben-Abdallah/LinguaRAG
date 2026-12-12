@@ -1,14 +1,11 @@
-
 import asyncio
 import json
 import sys
-
 from datetime import timedelta
 from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-
 
 # Chemin absolu vers le serveur MCP
 SERVEUR = Path(__file__).resolve().parent / "mcp_server.py"
@@ -30,132 +27,98 @@ def afficher_resultat(resultat):
             try:
                 donnees = json.loads(contenu.text)
 
-                print(
-                    json.dumps(
-                        donnees,
-                        ensure_ascii=False,
-                        indent=2
-                    )
-                )
+                print(json.dumps(donnees, ensure_ascii=False, indent=2))
 
             except json.JSONDecodeError:
                 print(contenu.text)
 
     if resultat.isError:
-        raise RuntimeError(
-            "L'appel de l'outil MCP a échoué."
-        )
+        raise RuntimeError("L'appel de l'outil MCP a échoué.")
 
 
 async def main():
 
     # Vérification de l'existence du serveur
     if not SERVEUR.exists():
-        raise FileNotFoundError(
-            f"Serveur MCP introuvable : {SERVEUR}"
-        )
+        raise FileNotFoundError(f"Serveur MCP introuvable : {SERVEUR}")
 
     # Configuration du lancement du serveur MCP
-    parametres = StdioServerParameters(
-        command=sys.executable,
-        args=[str(SERVEUR)]
-    )
+    parametres = StdioServerParameters(command=sys.executable, args=[str(SERVEUR)])
 
     # Connexion au serveur via le protocole MCP
-    async with stdio_client(parametres) as (lecture, ecriture):
+    async with (
+        stdio_client(parametres) as (lecture, ecriture),
+        ClientSession(lecture, ecriture, read_timeout_seconds=TIMEOUT) as session,
+    ):
+        # Initialisation de la connexion MCP
+        await session.initialize()
 
-        async with ClientSession(
-            lecture,
-            ecriture,
-            read_timeout_seconds=TIMEOUT
-        ) as session:
+        print("\nConnexion MCP réussie !")
 
-            # Initialisation de la connexion MCP
-            await session.initialize()
+        # Vérification des outils disponibles
+        resultat = await session.list_tools()
 
-            print("\nConnexion MCP réussie !")
+        noms_outils = [outil.name for outil in resultat.tools]
 
-            # Vérification des outils disponibles
-            resultat = await session.list_tools()
+        print("\n===== OUTILS MCP DISPONIBLES =====")
 
-            noms_outils = [
-                outil.name
-                for outil in resultat.tools
-            ]
+        for nom in noms_outils:
+            print("-", nom)
 
-            print("\n===== OUTILS MCP DISPONIBLES =====")
+        outils_attendus = [
+            "search_documents",
+            "rerank_documents",
+            "answer_question",
+        ]
 
-            for nom in noms_outils:
-                print("-", nom)
+        for nom in outils_attendus:
+            if nom not in noms_outils:
+                raise RuntimeError(f"Outil MCP manquant : {nom}")
 
-            outils_attendus = [
-                "search_documents",
-                "rerank_documents",
-                "answer_question"
-            ]
+        # -------------------------------------------------
+        # TEST 1 : RECHERCHE HYBRIDE BM25 + DENSE
+        # -------------------------------------------------
 
-            for nom in outils_attendus:
-                if nom not in noms_outils:
-                    raise RuntimeError(
-                        f"Outil MCP manquant : {nom}"
-                    )
+        print("\n===== TEST 1 : SEARCH DOCUMENTS =====")
 
-            # -------------------------------------------------
-            # TEST 1 : RECHERCHE HYBRIDE BM25 + DENSE
-            # -------------------------------------------------
+        resultat_search = await session.call_tool(
+            "search_documents",
+            arguments={"query": QUESTION, "langue": "fr", "k": 3},
+        )
 
-            print("\n===== TEST 1 : SEARCH DOCUMENTS =====")
+        afficher_resultat(resultat_search)
 
-            resultat_search = await session.call_tool(
-                "search_documents",
-                arguments={
-                    "query": QUESTION,
-                    "langue": "fr",
-                    "k": 3
-                }
-            )
+        # -------------------------------------------------
+        # TEST 2 : RERANKING CROSS-ENCODER V2
+        # -------------------------------------------------
 
-            afficher_resultat(resultat_search)
+        print("\n===== TEST 2 : RERANK DOCUMENTS =====")
 
-            # -------------------------------------------------
-            # TEST 2 : RERANKING CROSS-ENCODER V2
-            # -------------------------------------------------
+        resultat_rerank = await session.call_tool(
+            "rerank_documents",
+            arguments={"query": QUESTION, "langue": "fr", "k": 3},
+        )
 
-            print("\n===== TEST 2 : RERANK DOCUMENTS =====")
+        afficher_resultat(resultat_rerank)
 
-            resultat_rerank = await session.call_tool(
-                "rerank_documents",
-                arguments={
-                    "query": QUESTION,
-                    "langue": "fr",
-                    "k": 3
-                }
-            )
+        # -------------------------------------------------
+        # TEST 3 : GENERATION AVEC GROQ ET CITATIONS
+        # -------------------------------------------------
 
-            afficher_resultat(resultat_rerank)
+        print("\n===== TEST 3 : ANSWER QUESTION =====")
 
-            # -------------------------------------------------
-            # TEST 3 : GENERATION AVEC GROQ ET CITATIONS
-            # -------------------------------------------------
+        resultat_answer = await session.call_tool(
+            "answer_question", arguments={"question": QUESTION, "langue": "fr"}
+        )
 
-            print("\n===== TEST 3 : ANSWER QUESTION =====")
+        afficher_resultat(resultat_answer)
 
-            resultat_answer = await session.call_tool(
-                "answer_question",
-                arguments={
-                    "question": QUESTION,
-                    "langue": "fr"
-                }
-            )
+        # -------------------------------------------------
+        # BILAN FINAL
+        # -------------------------------------------------
 
-            afficher_resultat(resultat_answer)
-
-            # -------------------------------------------------
-            # BILAN FINAL
-            # -------------------------------------------------
-
-            print("\n===== FIN DES TESTS MCP =====")
-            print("Les trois appels MCP ont réussi !")
+        print("\n===== FIN DES TESTS MCP =====")
+        print("Les trois appels MCP ont réussi !")
 
 
 if __name__ == "__main__":

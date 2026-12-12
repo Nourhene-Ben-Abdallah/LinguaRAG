@@ -82,7 +82,7 @@ passages et les mêmes questions (`ar/eval/questions.jsonl`) et écrivent dans
 | Rôle | Outil / modèle | Détails |
 |---|---|---|
 | Embeddings (base) | `intfloat/multilingual-e5-base` | ≈ 278 M de paramètres, vecteurs de dimension 768, multilingue (dont arabe). Préfixes obligatoires : `query: ` pour les questions et `passage: ` pour les passages. Modèle commun du contrat. |
-| Embeddings (fine-tuné) | `ar/models/e5_ft` | Le même modèle, réentraîné sur des paires question arabe → passage. Hors Git ; empreinte SHA-256 notée dans `results.json`. |
+| Embeddings (fine-tuné) | [`nounou567/lingua-rag-e5-ar-ft`](https://huggingface.co/nounou567/lingua-rag-e5-ar-ft) (Hugging Face) | Le même modèle, réentraîné sur des paires question arabe → passage. Hébergé sur Hugging Face (hors Git) ; une copie locale optionnelle peut être placée dans `ar/models/e5_ft`. Empreinte SHA-256 notée dans `results.json`. |
 | Base vectorielle | Qdrant (`http://localhost:6333`) | Distance cosinus. Collections `docs_ar` (base) et `docs_ar_e5ft` (fine-tuné). |
 | LLM | `openai/gpt-oss-120b` via l'API Groq | Sert à générer les paires d'entraînement (une question arabe par passage, température 0,3) et à rédiger les réponses (température 0,2). Clé `LLM_API_KEY` dans `ar/.env`. Sans clé, le mode **extractif** renvoie les meilleurs passages avec leurs sources. |
 | Lecture des PDF | `pypdf` | Extraction du texte page par page. |
@@ -218,9 +218,10 @@ de base) et le « après » par `evaluer_ft`, dans une collection séparée
 (`docs_ar_ft`), **avec la même normalisation des questions**. Une première
 version comparait des questions normalisées d'un côté et brutes de l'autre : le
 résultat du fine-tuné était un peu trop favorable. La comparaison actuelle est
-corrigée. Le modèle est entraîné sur Kaggle, téléchargé, puis **réévalué en
-local** : ce sont les chiffres locaux qui sont publiés. L'index de base `docs_ar`
-a été vérifié : ses documents ont les mêmes versions que les passages actuels.
+corrigée. Le modèle est entraîné sur Kaggle, publié sur Hugging Face (ou
+téléchargé), puis **réévalué en local** : ce sont les chiffres locaux qui sont
+publiés. L'index de base `docs_ar` a été vérifié : ses documents ont les mêmes
+versions que les passages actuels.
 
 ## 8. Résultats détaillés
 
@@ -292,16 +293,19 @@ Le nom `search_by_language` est imposé par le contrat commun : c'est le paramè
 | Mode | Activation | Modèle | Collection |
 |---|---|---|---|
 | Base (défaut, utilisé par les évaluations) | rien à faire | `multilingual-e5-base` | `docs_ar` |
-| Fine-tuné | variable `RAG_VARIANTE=ft` | `ar/models/e5_ft` | `docs_ar_e5ft` |
+| Fine-tuné | variable `RAG_VARIANTE=ft` | `nounou567/lingua-rag-e5-ar-ft` (variable `AR_FT_MODEL`) | `docs_ar_e5ft` |
 
 ```
 set RAG_VARIANTE=ft
+set AR_FT_MODEL=nounou567/lingua-rag-e5-ar-ft
 python -X utf8 -m ar.src.index
 python -X utf8 ar\demo_client.py
 set RAG_VARIANTE=
 ```
 
 - Sous Linux/macOS : `RAG_VARIANTE=ft python ...`.
+- `AR_FT_MODEL` accepte un dépôt Hugging Face ou un chemin local (par défaut :
+  `ar/models/e5_ft`). Le dépôt étant public, aucun jeton n'est nécessaire.
 - **Ne lance pas `finetune.py` ni `make eval` avec la variable définie** : la
   mesure « avant » utiliserait le modèle fine-tuné.
 - Si le modèle est réentraîné, supprime d'abord la collection `docs_ar_e5ft` :
@@ -315,7 +319,7 @@ attendu, la réponse et ses citations.
 ## 10. Installation et commandes
 
 1. `make setup P=ar`, puis copier `ar/.env.example` en `ar/.env` et renseigner
-   `LLM_API_KEY` (jamais commitée).
+   `LLM_API_KEY` et, pour le modèle fine-tuné, `AR_FT_MODEL` (jamais commités).
 2. Démarrer Qdrant sur `http://localhost:6333` (voir `ar/configs/config.yaml`).
 3. Déposer les PDF dans `data/` (liste dans `contract/corpus.csv`).
 4. `make ingest P=ar` puis `make index P=ar`.
@@ -330,20 +334,32 @@ Sous Windows sans `make` :
 `python contract/validate.py ar`, `python -m pytest ar/tests -q`,
 `python -m ruff check ar`, `python -m ruff format --check ar`.
 
+**Modèle fine-tuné sur Hugging Face.** Le modèle `ar/models/e5_ft` (plus de 1 Go,
+hors Git) est publié dans `nounou567/lingua-rag-e5-ar-ft`. Pour le publier ou le
+mettre à jour depuis la racine du dépôt :
+`python upload_models_hf.py --user nounou567 --only ar`. Pour l'utiliser, il
+suffit de renseigner `AR_FT_MODEL` : plus besoin de le copier à la main.
+
 **Fine-tuning sur machine sans GPU ou avec peu de disque.** Le script exige
-2,5 Go libres pour entraîner. On peut entraîner sur Kaggle (GPU), zipper le
-dossier `e5_ft`, le dézipper dans `ar/models/` et créer le marqueur
+2,5 Go libres pour entraîner. On peut entraîner sur Kaggle (GPU), puis soit
+publier le modèle directement sur Hugging Face
+(`model.push_to_hub("nounou567/lingua-rag-e5-ar-ft", private=True)`), soit
+zipper le dossier `e5_ft`, le dézipper dans `ar/models/` et créer le marqueur
 `ar/models/e5_ft/ENTRAINE.ok`. `finetune.py` saute alors l'entraînement et
 **réévalue** le modèle présent, puis écrit les résultats et l'empreinte. Pour
 réentraîner, supprime `ar/models/e5_ft`.
 Les paires (`pairs_ft.jsonl`) ne sont pas versionnées : elles se régénèrent avec
 `python -X utf8 -m ar.src.finetune pairs` (clé `LLM_API_KEY` requise), ou se
 partagent en privé.
+
 ## 11. Reproductibilité
 - Graine 42, lue dans `contract/params.yaml` ; hyperparamètres et choix de
   l'expérience dans `ar/configs/config.yaml`.
-- Modèle de base et modèle fine-tuné hors Git ; nom du modèle, nombre de paires
-  (392) et empreinte SHA-256 du fichier `model.safetensors` dans `results.json`.
+- Modèle de base et modèle fine-tuné hors Git ; le fine-tuné est versionné sur
+  Hugging Face (`nounou567/lingua-rag-e5-ar-ft`). Nom du modèle, nombre de paires
+  (392) et empreinte SHA-256 du fichier `model.safetensors` dans `results.json` :
+  comparer cette empreinte à celle du fichier téléchargé pour vérifier qu'il s'agit
+  des poids évalués.
 - `results.json` contient aussi le commit, la date et la liste des échecs.
 - Python 3.14. Versions épinglées dans `requirements.txt`.
 - Les poids peuvent varier légèrement entre deux entraînements sur GPU, même avec
@@ -352,6 +368,7 @@ partagent en privé.
 - Modifier l'ingestion (découpage, nettoyage) change les passages, donc les clés
   des paires, l'index et les mesures : relancer `make index`, puis
   `make finetune`.
+- Aucun jeton Hugging Face dans le dépôt.
 
 ## 12. Limites
 - **Petit jeu d'évaluation** : 12 questions en même langue, 8 en translingue.
@@ -371,6 +388,9 @@ partagent en privé.
   généralisent pas à d'autres domaines.
 - **Le serveur MCP utilise le modèle de base par défaut** ; le fine-tuné demande
   `RAG_VARIANTE=ft` et une collection indexée séparément.
+- **Dépendance à Hugging Face** : le modèle fine-tuné se télécharge au premier
+  lancement (plus de 1 Go). Le dépôt étant public, vérifier que la licence des
+  documents OMS utilisés pour générer les paires d'entraînement le permet.
 - Aucune relecture médicale : l'assistant rapporte les documents et ne remplace
   pas un avis de santé.
 
@@ -390,6 +410,7 @@ partagent en privé.
 - **Modèle plus grand** (`multilingual-e5-large`, `bge-m3`), au prix de plus de
   mémoire et de disque.
 - **Plus de questions** (idéalement 50 ou plus) pour des résultats plus stables.
+- **Model card** complète sur Hugging Face (données, hyperparamètres, résultats).
 
 ## 14. Structure du dossier
 
@@ -407,11 +428,11 @@ ar/
 |-- eval/questions.jsonl les 20 questions d'évaluation
 |-- results/results.json écrit par evaluate.py et finetune.py
 |-- data_derived/        passages et paires d'entraînement (hors Git : contient le texte des documents)
-|-- models/e5_ft/        modèle fine-tuné (hors Git)
+|-- models/e5_ft/        copie locale optionnelle du modèle fine-tuné (hors Git ; source : Hugging Face)
 |-- tests/               tests minimaux
 |-- demo_client.py       client de démonstration MCP
 `-- README.md
 ```
 
-Aucune clé ni fichier `.env` dans le dépôt : `ar/.env.example` ne contient que des
-valeurs vides.
+Aucune clé, aucun jeton ni fichier `.env` dans le dépôt : `ar/.env.example` ne contient
+que des valeurs vides.

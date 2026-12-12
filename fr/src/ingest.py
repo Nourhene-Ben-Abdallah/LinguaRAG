@@ -1,4 +1,3 @@
-
 # ============================================================
 # PROJET : Arabic-French-English Document Assistant
 # PERSONNE B : Questions en français
@@ -12,11 +11,11 @@
 # 5. Sauvegarder les chunks pour l'indexation ChromaDB
 # ============================================================
 
-from pathlib import Path
 import json
 import re
-import fitz
+from pathlib import Path
 
+import fitz
 
 # ============================================================
 # 1. CONFIGURATION
@@ -43,6 +42,7 @@ CHUNK_OVERLAP = 150
 # 2. NETTOYAGE DU TEXTE
 # ============================================================
 
+
 def clean_text(text):
     """
     Nettoie les espaces et les sauts de ligne excessifs.
@@ -65,6 +65,7 @@ def clean_text(text):
 # 3. DÉCOUPAGE EN CHUNKS
 # ============================================================
 
+
 def split_text(text, size=CHUNK_SIZE, overlap=CHUNK_OVERLAP):
     """
     Découpe un texte en morceaux avec chevauchement.
@@ -81,7 +82,6 @@ def split_text(text, size=CHUNK_SIZE, overlap=CHUNK_OVERLAP):
     start = 0
 
     while start < len(text):
-
         # Calculer la fin du chunk
         end = min(start + size, len(text))
 
@@ -104,6 +104,7 @@ def split_text(text, size=CHUNK_SIZE, overlap=CHUNK_OVERLAP):
 # ============================================================
 # 4. INGESTION D'UN DOCUMENT
 # ============================================================
+
 
 def ingest_document(path, doc_id):
     """
@@ -134,10 +135,8 @@ def ingest_document(path, doc_id):
 
     # Ouvrir le PDF
     with fitz.open(pdf_path) as pdf:
-
         # Parcourir les pages du PDF
         for page_num, page in enumerate(pdf, start=1):
-
             # Extraire le texte de la page
             text = clean_text(page.get_text("text"))
 
@@ -149,19 +148,20 @@ def ingest_document(path, doc_id):
             chunks = split_text(text)
 
             for i, chunk in enumerate(chunks):
-
                 # Construire un identifiant unique
                 chunk_id = f"{doc_id}_p{page_num}_c{i}"
 
                 # Ajouter le chunk avec ses métadonnées
-                document_chunks.append({
-                    "chunk_id": chunk_id,
-                    "doc_id": doc_id,
-                    "langue": langue,
-                    "page_ou_section": str(page_num),
-                    "version": "v1",
-                    "texte": chunk
-                })
+                document_chunks.append(
+                    {
+                        "chunk_id": chunk_id,
+                        "doc_id": doc_id,
+                        "langue": langue,
+                        "page_ou_section": str(page_num),
+                        "version": "v1",
+                        "texte": chunk,
+                    }
+                )
 
     return document_chunks
 
@@ -169,6 +169,7 @@ def ingest_document(path, doc_id):
 # ============================================================
 # 5. TRAITEMENT DE TOUS LES DOCUMENTS
 # ============================================================
+
 
 def main():
     """
@@ -181,13 +182,10 @@ def main():
     pdf_files = sorted(PDF_DIR.glob("*.pdf"))
 
     if not pdf_files:
-        raise FileNotFoundError(
-            f"Aucun fichier PDF trouvé dans {PDF_DIR}"
-        )
+        raise FileNotFoundError(f"Aucun fichier PDF trouvé dans {PDF_DIR}")
 
     # Traiter chaque document
     for pdf_path in pdf_files:
-
         doc_id = pdf_path.stem
 
         # Appeler la fonction d'ingestion
@@ -202,12 +200,7 @@ def main():
     output_path = OUTPUT_DIR / "chunks.json"
 
     output_path.write_text(
-        json.dumps(
-            all_chunks,
-            ensure_ascii=False,
-            indent=2
-        ),
-        encoding="utf-8"
+        json.dumps(all_chunks, ensure_ascii=False, indent=2), encoding="utf-8"
     )
 
     print("=" * 50)

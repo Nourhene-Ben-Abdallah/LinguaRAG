@@ -1,0 +1,46 @@
+{
+  "encodeur": "C:/Users/DELL/Documents/ling/LinguaRAG/fr/models/e5_fr_ft",
+  "collection": "docs_fr_ft",
+  "methodes": {
+    "hybride": {
+      "total": {
+        "n": 20,
+        "recall@5": 0.8,
+        "recall@10": 1.0,
+        "mrr": 0.495
+      },
+      "meme_langue": {
+        "n": 12,
+        "recall@5": 0.917,
+        "recall@10": 1.0,
+        "mrr": 0.547
+      },
+      "translingue": {
+        "n": 8,
+        "recall@5": 0.625,
+        "recall@10": 1.0,
+        "mrr": 0.418
+      }
+    },
+    "hybride_reranker_base": {
+      "total": {
+        "n": 20,
+        "recall@5": 0.9,
+        "recall@10": 0.95,
+        "mrr": 0.682
+      },
+      "meme_langue": {
+        "n": 12,
+        "recall@5": 0.833,
+        "recall@10": 0.917,
+        "mrr": 0.588
+      },
+      "translingue": {
+        "n": 8,
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr": 0.823
+      }
+    }
+  }
+}

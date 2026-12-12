@@ -20,3 +20,8 @@ llm_model: "openai/gpt-oss-120b"
 serve_finetune:
   collection: docs_ar_e5ft
   modele_recherche: ar/models/e5_ft
+
+
+recherche:
+  fusion_filtre: true
+  rrf_k: 60
