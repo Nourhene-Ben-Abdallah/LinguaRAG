@@ -271,7 +271,7 @@ des PDF situés dans `data/` et des `doc_id` simples (lettres, chiffres, `-`, `_
 | Tranche | Personne |
 |---|---|
 | `ar/` | Nourhene |
-| `fr/` | *à compléter* |
+| `fr/` | Tassnim |
 | `en/` | Oumaima |
 
 Projet réalisé dans le cadre d'un travail de groupe à trois (une tranche par langue).
