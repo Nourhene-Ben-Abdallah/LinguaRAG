@@ -113,18 +113,15 @@ Hugging Face.
 | `ar/` | `multilingual-e5-base` fine-tuné | [`nounou567/lingua-rag-e5-ar-ft`](https://huggingface.co/nounou567/lingua-rag-e5-ar-ft) |
 | `en/` | adaptateur LoRA (`lora_weights.pt`, environ 9 Mo) sur `BAAI/bge-m3` | *à compléter (dépôt de la personne C)* |
 
-Les dépôts étant privés, il faut un accès au dépôt et un **jeton de lecture** Hugging Face
-(`HF_TOKEN`) dans le fichier `.env` de la tranche concernée. Le modèle est téléchargé au
-premier lancement puis gardé en cache.
+Les dépôts `fr/` et `ar/` sont **publics** : aucun compte ni jeton n'est nécessaire pour
+télécharger les modèles. Ils sont téléchargés au premier lancement puis gardés en cache.
 
 ```
 # fr/.env
 FR_EMBED_MODEL=nounou567/lingua-rag-e5-fr-ft
-HF_TOKEN=ton_jeton_lecture
 
 # ar/.env  (mode fine-tuné : RAG_VARIANTE=ft)
 AR_FT_MODEL=nounou567/lingua-rag-e5-ar-ft
-HF_TOKEN=ton_jeton_lecture
 ```
 
 Pour publier ou mettre à jour les modèles `fr` et `ar` depuis la racine du dépôt :
@@ -262,9 +259,9 @@ des PDF situés dans `data/` et des `doc_id` simples (lettres, chiffres, `-`, `_
 - **Documents parallèles** : quand une même publication existe en plusieurs langues, seul
   le bon document de la langue attendue compte dans certaines métriques, ce qui peut sous-estimer
   le Recall.
-- **Modèles sur Hugging Face** : téléchargement d'environ 1 Go au premier lancement, accès
-  et jeton nécessaires tant que les dépôts sont privés. Avant de les rendre publics, vérifier
-  la licence des documents de l'OMS utilisés pour générer les données d'entraînement.
+- **Modèles sur Hugging Face** : téléchargement d'environ 1 Go au premier lancement, dépôts
+  publics : vérifier que la licence des documents de l'OMS utilisés pour générer les données
+  d'entraînement le permet.
 - **Génération par API** : soumise aux limites de débit de l'offre gratuite Groq.
 - **Aucune relecture médicale** : l'assistant rapporte les documents et ne remplace pas un
   avis de santé.
@@ -274,7 +271,7 @@ des PDF situés dans `data/` et des `doc_id` simples (lettres, chiffres, `-`, `_
 | Tranche | Personne |
 |---|---|
 | `ar/` | Nourhene |
-| `fr/` | Tassnim |
+| `fr/` | *à compléter* |
 | `en/` | Oumaima |
 
 Projet réalisé dans le cadre d'un travail de groupe à trois (une tranche par langue).
