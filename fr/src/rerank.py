@@ -1,9 +1,8 @@
 from functools import lru_cache
 from pathlib import Path
 
-from sentence_transformers import CrossEncoder
 from retrieve import search
-
+from sentence_transformers import CrossEncoder
 
 FR_DIR = Path(__file__).resolve().parents[1]
 

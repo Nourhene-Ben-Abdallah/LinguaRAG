@@ -11,10 +11,9 @@
 # 5. Sauvegarder les chunks pour le futur RAG
 # ============================================================
 
-from pathlib import Path
 import json
 import re
-
+from pathlib import Path
 
 # ============================================================
 # 1. CONFIGURATION DES DOSSIERS
@@ -199,7 +198,7 @@ print(f"Documents traités : {len(json_files)}")
 print(f"Chunks créés : {len(all_chunks)}")
 
 # Langues présentes dans les chunks
-langues = sorted(set(c["langue"] for c in all_chunks))
+langues = sorted({c["langue"] for c in all_chunks})
 print(f"Langues détectées : {langues}")
 
 # Emplacement du fichier généré

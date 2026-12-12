@@ -13,8 +13,6 @@ import json
 import uuid
 
 from qdrant_client import models
-from sentence_transformers import SentenceTransformer
-
 from qdrant_store import (
     COLLECTION_NAME,
     FR_DIR,
@@ -22,6 +20,7 @@ from qdrant_store import (
     embed_passages,
     get_client,
 )
+from sentence_transformers import SentenceTransformer
 
 CHUNKS_FILE = FR_DIR / "data_derived" / "chunks.json"
 

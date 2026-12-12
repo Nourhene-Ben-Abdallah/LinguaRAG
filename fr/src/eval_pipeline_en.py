@@ -18,10 +18,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from eval_pipeline_fr import en_liste, metriques, rang  # noqa: E402
-from qdrant_store import COLLECTION_NAME, FR_DIR, MODEL_NAME, ROOT  # noqa: E402
-from rerank import search_reranked  # noqa: E402
-from retrieve import search  # noqa: E402
+from eval_pipeline_fr import en_liste, metriques, rang
+from qdrant_store import COLLECTION_NAME, FR_DIR, MODEL_NAME, ROOT
+from rerank import search_reranked
+from retrieve import search
 
 NOM_JEU = sys.argv[1] if len(sys.argv) > 1 else "questions.jsonl"
 QUESTIONS = ROOT / "en" / "eval" / NOM_JEU

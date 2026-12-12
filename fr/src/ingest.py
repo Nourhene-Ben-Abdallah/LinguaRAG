@@ -11,11 +11,11 @@
 # 5. Sauvegarder les chunks pour l'indexation ChromaDB
 # ============================================================
 
-from pathlib import Path
 import json
 import re
-import fitz
+from pathlib import Path
 
+import fitz
 
 # ============================================================
 # 1. CONFIGURATION

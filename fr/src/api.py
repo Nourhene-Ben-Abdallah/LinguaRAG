@@ -1,21 +1,18 @@
-import os
-import sys
 import asyncio
 import logging
-
-from pathlib import Path
+import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 # Activer le mode hors ligne pour les modèles Hugging Face
 # déjà téléchargés, sans désactiver l'accès à Groq.
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
 
+import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
-import uvicorn
-
 
 # --------------------------------------------------
 # CONFIGURATION

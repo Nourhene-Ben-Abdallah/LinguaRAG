@@ -1,9 +1,7 @@
-from mcp.server.fastmcp import FastMCP
-
-from retrieve import search
-from rerank import search_reranked
 from generate import answer
-
+from mcp.server.fastmcp import FastMCP
+from rerank import search_reranked
+from retrieve import search
 
 # Création du serveur MCP pour le module français
 mcp = FastMCP("rag-francais")
@@ -18,9 +16,8 @@ def valider_parametres(query, langue=None, k=None):
     if langue is not None and langue not in ("fr", "en", "ar"):
         raise ValueError("La langue doit être 'fr', 'en', 'ar' ou None.")
 
-    if k is not None:
-        if not isinstance(k, int) or not 1 <= k <= 30:
-            raise ValueError("k doit être compris entre 1 et 30.")
+    if k is not None and (not isinstance(k, int) or not 1 <= k <= 30):
+        raise ValueError("k doit être compris entre 1 et 30.")
 
 
 def formater_passages(passages):

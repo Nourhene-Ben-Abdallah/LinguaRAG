@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+
 from sentence_transformers import SentenceTransformer, util
 
 FR_DIR = Path(__file__).resolve().parents[1]

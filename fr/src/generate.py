@@ -4,8 +4,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from groq import Groq
-
-from rerank import search_reranked, MODEL_FINETUNED_V2
+from rerank import MODEL_FINETUNED_V2, search_reranked
 
 MODELE_RERANK = "v2" if Path(MODEL_FINETUNED_V2).exists() else "base"
 

@@ -1,9 +1,8 @@
 import json
 from pathlib import Path
 
-from retrieve import search
 from rerank import rerank
-
+from retrieve import search
 
 # Chemins du projet
 FR_DIR = Path(__file__).resolve().parents[1]

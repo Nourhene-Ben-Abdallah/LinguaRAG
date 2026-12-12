@@ -1,9 +1,8 @@
 import json
 from pathlib import Path
 
-from torch.utils.data import DataLoader
 from sentence_transformers import CrossEncoder, InputExample
-
+from torch.utils.data import DataLoader
 
 # Chemins du projet
 FR_DIR = Path(__file__).resolve().parents[1]

@@ -9,9 +9,6 @@ L'encodeur dense et la collection dépendent de FR_EMBED_MODEL (voir qdrant_stor
 import re
 from functools import lru_cache
 
-from rank_bm25 import BM25Okapi
-from sentence_transformers import SentenceTransformer
-
 from qdrant_store import (
     COLLECTION_NAME,
     MODEL_NAME,
@@ -19,6 +16,8 @@ from qdrant_store import (
     get_client,
     langue_filter,
 )
+from rank_bm25 import BM25Okapi
+from sentence_transformers import SentenceTransformer
 
 # Chargement du modèle et du client
 model = SentenceTransformer(MODEL_NAME)

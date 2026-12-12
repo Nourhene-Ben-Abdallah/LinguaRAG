@@ -14,9 +14,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from qdrant_store import COLLECTION_NAME, FR_DIR, MODEL_NAME  # noqa: E402
-from rerank import search_reranked  # noqa: E402
-from retrieve import search  # noqa: E402
+from qdrant_store import COLLECTION_NAME, FR_DIR, MODEL_NAME
+from rerank import search_reranked
+from retrieve import search
 
 QUESTIONS = FR_DIR / "eval" / "questions.jsonl"
 RESULTS_DIR = FR_DIR / "results"
