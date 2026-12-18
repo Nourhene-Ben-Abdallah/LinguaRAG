@@ -1,1 +1,4 @@
 # dependances propres a la personne
+# couche LangChain (src/langchain_rag.py) ; le pipeline d'origine n'en a pas besoin
+langchain-core>=0.3
+langchain-groq>=0.3
