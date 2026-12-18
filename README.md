@@ -246,6 +246,34 @@ des PDF situés dans `data/` et des `doc_id` simples (lettres, chiffres, `-`, `_
   données d'entraînement et les mesures : relancer l'indexation, puis le fine-tuning.
 - Python 3.14 pour `ar/` ; versions épinglées dans `requirements.txt`.
 
+### Couche LangChain
+
+Chaque tranche (`ar/`, `fr/`, `en/`) dispose d'une version LangChain du pipeline, dans
+`src/langchain_rag.py`. Elle est **additive** : `retrieve.py`, `rerank.py` et `generate.py`
+restent inchangés et servent de référence.
+
+```
+question
+  |-- Retriever LangChain (BaseRetriever) : enveloppe la recherche existante de la tranche
+  |-- ChatPromptTemplate : mêmes instructions que generate.py
+  |-- ChatGroq : même modèle, même température
+  `-- StrOutputParser puis extraction des citations
+```
+
+| Tranche | Retriever | Fonction | Lancement |
+|---|---|---|---|
+| `ar/` | `ArabicRetriever` | `answer_lc(query, k, passages=None, llm=None)` | `python -m ar.src.langchain_rag "question"` |
+| `fr/` | `HybridRerankRetriever` | `answer_lc(query, k, langue)` | `python fr/src/langchain_rag.py` |
+| `en/` | `EnglishRetriever` | `answer_lc(query, k, passages=None, llm=None)` | `python -m en.src.langchain_rag "question"` |
+
+`answer_lc` a le même contrat que `generate.answer` (`reponse`, `citations`). Les tests
+comparent les deux sorties avec un faux LLM : elles sont identiques. Les briques
+(retriever, prompt, LLM, parser) sont interchangeables, par exemple pour changer de LLM.
+
+Dépendances : `pip install langchain-core langchain-groq`.
+Tests : `python -m pytest ar/tests/test_langchain_ar.py fr/tests/test_langchain.py en/tests/test_langchain_en.py`
+(un fichier par commande si pytest signale un conflit de noms).
+
 ## 12. Limites
 
 - **Peu de questions** (20 par tranche) : aucun test statistique n'est fiable à cette taille ;
