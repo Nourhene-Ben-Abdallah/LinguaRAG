@@ -6,3 +6,6 @@ sentence-transformers
 python-dotenv
 groq
 mcp
+
+langchain-core
+langchain-groq
